@@ -1,0 +1,20 @@
+{
+  "cards": [
+    {
+      "id": "leave_balance",
+      "title": "Leave balance",
+      "fields": [
+        "annual_leave_balance_days"
+      ]
+    },
+    {
+      "id": "leave_request",
+      "title": "Request leave",
+      "fields": [
+        "start_date",
+        "end_date",
+        "reason"
+      ]
+    }
+  ]
+}

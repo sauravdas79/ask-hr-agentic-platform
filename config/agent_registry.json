@@ -1,0 +1,44 @@
+{
+  "agents": [
+    {
+      "id": "employee_profile",
+      "domain": "employee_profile",
+      "status": "planned"
+    },
+    {
+      "id": "benefits",
+      "domain": "benefits",
+      "status": "demo"
+    },
+    {
+      "id": "leave",
+      "domain": "leave",
+      "status": "demo"
+    },
+    {
+      "id": "payroll",
+      "domain": "payroll",
+      "status": "planned"
+    },
+    {
+      "id": "employee_lifecycle",
+      "domain": "employee_lifecycle",
+      "status": "planned"
+    },
+    {
+      "id": "hr_compliance",
+      "domain": "hr_compliance",
+      "status": "planned"
+    },
+    {
+      "id": "employee_relations",
+      "domain": "employee_relations",
+      "status": "planned"
+    },
+    {
+      "id": "workforce_planning",
+      "domain": "workforce_planning",
+      "status": "planned"
+    }
+  ]
+}
