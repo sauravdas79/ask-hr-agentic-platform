@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.skills.loader import SkillLoadError, SkillLoader
+from app.skills.loader import SkillLoader, SkillLoadError
 from app.skills.registry import SkillRegistry
 
 

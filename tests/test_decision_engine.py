@@ -1,5 +1,6 @@
 from app.decision_engine import classify_intent
 
+
 def test_leave_balance_routes_deterministically():
     result = classify_intent("What is my leave balance?")
     assert result.intent == "leave_balance"
