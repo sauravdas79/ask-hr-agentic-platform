@@ -1,527 +1,233 @@
-﻿# AskHR — Agentic HR Assistant Platform
+# AskHR — Agentic HR Assistant Platform
 
-An extensible, multi-agent HR assistant built with Python, LangChain,
-LangGraph and Amazon Bedrock, with a target deployment architecture
-using Amazon Bedrock AgentCore.
+An independent Python-based agentic HR assistant engineering project demonstrating skill-driven workflow orchestration with **FastAPI, LangGraph, LangChain tools and Amazon Bedrock integration scaffolding**.
 
-> **Project status:** Active development / portfolio project.
-> The repository contains an initial application scaffold, domain modules,
-> skill documents, configuration and tests. Complete skill loading,
-> specialist tool wiring, end-to-end LangGraph execution and AgentCore
-> deployment are implementation milestones, not yet verified capabilities.
+AskHR currently includes an executable Benefits workflow, a Markdown skill loader and registry, deterministic intent routing, a LangChain Benefits tool, Python domain logic, policy evidence handling, audit events and automated tests.
+
+> **Current verification:** 17 pytest tests passing; Ruff checks passing in the development environment.
+>
+> **Scope:** This is a portfolio MVP using synthetic employee and policy data. It is not a production HR system. Employee authentication, live enterprise integrations and AgentCore deployment are not yet implemented.
 
 ---
 
-## 1. Project vision
+## Architecture
 
-AskHR aims to provide an intelligent HR assistant that can understand
-employee questions, route them to appropriate HR capabilities, retrieve
-applicable HR policies and provide grounded responses.
+### Implemented request path
 
-The platform follows a modular architecture:
-
-- Python implements business logic and domain services.
-- SKILL.md files describe specialist task instructions and constraints.
-- LangChain exposes approved Python functions as tools.
-- LangGraph orchestrates multi-step workflows and specialist agents.
-- Amazon Bedrock provides foundation-model inference.
-- Amazon Bedrock AgentCore is the target runtime and agent operations platform.
-
-The initial implementation uses synthetic employee data and demonstration
-policies. It is not a production HR system.
-
-## 2. Target architecture
-
-The following diagram describes the intended architecture. Components
-marked as planned must be implemented and tested before claiming a
-complete AgentCore deployment.
+The diagram below represents the current application path. The Benefits route is implemented end to end through the Python domain service. The general HR route uses the existing policy-answering path. External HR systems and authenticated identity are not implied.
 
 ```mermaid
 flowchart TD
-    USER["Employee / HR User"]
-    API["FastAPI Application"]
-    RUNTIME["AgentCore Runtime - Planned"]
-    SUPERVISOR["LangGraph Supervisor"]
-    ROUTER["Intent Router"]
-    REGISTRY["Skill Registry and Loader - Planned"]
+    U["Employee query (demo API request)"] --> API["FastAPI /chat"]
+    API --> DE["Deterministic Decision Engine"]
+    DE --> ROUTE{"Intent route"}
+    ROUTE -->|"Benefits"| LG["LangGraph Benefits workflow"]
+    ROUTE -->|"Other / general HR"| SUP["Supervisor policy workflow"]
 
-    USER --> API
-    API --> RUNTIME
-    RUNTIME --> SUPERVISOR
-    SUPERVISOR --> ROUTER
-    ROUTER --> REGISTRY
+    LG --> SR["Skill Registry"]
+    SR --> BL["Benefits SKILL.md"]
+    SR --> PR["HR Policy Retrieval SKILL.md"]
+    LG --> TOOL["LangChain Benefits Assessment Tool"]
+    TOOL --> DS["Python Benefits Domain Service"]
+    DS --> EMP["Synthetic employee context"]
+    DS --> POL["Demo benefits policy evidence"]
+    DS --> REVIEW["Evidence-backed response + human-review flag"]
 
-    REGISTRY -.-> BENEFITS_SKILL["Benefits SKILL.md"]
-    REGISTRY -.-> LEAVE_SKILL["Leave SKILL.md"]
-    REGISTRY -.-> PAYROLL_SKILL["Payroll SKILL.md"]
-    REGISTRY -.-> COMPLIANCE_SKILL["Compliance SKILL.md"]
+    SUP --> RET["Policy retrieval"]
+    RET --> BEDROCK["Amazon Bedrock adapter"]
+    SUP --> ANSWER["Policy response / configured fallback"]
 
-    ROUTER --> BENEFITS["Benefits Workflow"]
-    ROUTER --> LEAVE["Leave Workflow"]
-    ROUTER --> PAYROLL["Payroll Workflow"]
-
-    BENEFITS_SKILL -.-> BENEFITS
-    LEAVE_SKILL -.-> LEAVE
-    PAYROLL_SKILL -.-> PAYROLL
-
-    BENEFITS --> TOOLS["LangChain Tool Layer - Planned"]
-    LEAVE --> TOOLS
-    PAYROLL --> TOOLS
-
-    TOOLS --> SERVICES["Python Domain Services"]
-    SERVICES --> PROFILE["Employee Profile"]
-    SERVICES --> POLICY["HR Policy Retrieval"]
-    SERVICES --> APPROVAL["Authorization and Approval"]
-    SERVICES --> ADAPTERS["HR System Adapters"]
-
-    SERVICES --> BEDROCK["Amazon Bedrock"]
-    SUPERVISOR --> AUDIT["Audit"]
-    SUPERVISOR --> OBS["AgentCore Observability - Planned"]
-    SUPERVISOR --> MEMORY["AgentCore Memory - Planned"]
-    TOOLS -.-> GATEWAY["AgentCore Gateway - Planned"]
+    API --> AUDIT["Audit event"]
 ```
 
-### Architecture responsibilities
+### Target enterprise integration context
 
-| Component | Responsibility |
-|---|---|
-| FastAPI | Application API and request handling |
-| AgentCore Runtime | Target hosting environment for the Python agent application |
-| LangGraph | Workflow orchestration, routing and state management |
-| Skill Registry | Discover and load specialist skill instructions |
-| SKILL.md | Describe specialist responsibilities, constraints and procedures |
-| LangChain | Wrap approved Python functions as model-callable tools |
-| Python Domain Services | Execute business logic and data operations |
-| Amazon Bedrock | Foundation-model inference |
-| AgentCore Gateway | Target governed access to external tools and APIs |
-| AgentCore Identity | Target identity integration |
-| AgentCore Memory | Target conversation memory integration |
-| AgentCore Observability | Target tracing and operational monitoring |
+The following are integration targets, not claims of completed deployment:
 
-## 3. How skills connect to executable Python
-
-A skill is not an independent Python agent and is not executable code.
-
-The intended execution relationship is:
-
-```text
-skills/benefits/SKILL.md
-          |
-          v
-Python Skill Loader
-          |
-          v
-Skill Registry
-          |
-          v
-LangGraph Benefits Node
-          |
-          v
-LangChain Benefits Tool
-          |
-          v
-Python Benefits Service
-          |
-          +---- Employee Profile Service
-          |
-          +---- HR Policy Retrieval Service
-          |
-          +---- Deterministic Eligibility Rules
-          |
-          v
-Amazon Bedrock
-          |
-          v
-Grounded HR Response
+```mermaid
+flowchart LR
+    USER["Employee / HR user"] --> ID["Enterprise identity provider"]
+    ID --> API["AskHR API"]
+    API --> GRAPH["LangGraph workflows"]
+    GRAPH --> TOOLS["Governed Python tools"]
+    TOOLS --> SF["SAP SuccessFactors"]
+    TOOLS --> SN["ServiceNow HRSD"]
+    GRAPH --> BR["Amazon Bedrock"]
+    GRAPH -. planned hosting .-> AC["Bedrock AgentCore Runtime"]
+    AC -. planned .-> GW["AgentCore Gateway"]
+    AC -. planned .-> MEM["AgentCore Memory"]
+    AC -. planned .-> OBS["AgentCore Observability"]
 ```
 
-The skill provides instructions. The Python application loads those
-instructions and associates them with the relevant workflow. LangChain
-tools expose explicitly approved Python operations. LangGraph controls
-the execution sequence.
+## Implemented capabilities
 
-A Markdown instruction must never be treated as permission to execute
-an arbitrary script or perform an unrestricted business action.
+| Capability | Implementation in this repository | Status |
+|---|---|---|
+| HTTP application | FastAPI health and chat endpoints | Implemented |
+| Intent classification | Deterministic phrase-based decision engine | Implemented |
+| Skill definitions | 13 Markdown `SKILL.md` instruction files | Implemented |
+| Skill loader | Reads and validates Markdown skill documents and optional frontmatter | Implemented |
+| Skill registry | Discovers, loads and resolves skills by ID | Implemented |
+| Benefits workflow | LangGraph specialist node with skill resolution | Implemented |
+| Benefits tool | LangChain Core tool wrapper | Implemented |
+| Benefits domain operation | Python service returns available context, policy evidence and review outcome | Implemented |
+| Policy handling | Demo policy retrieval and evidence passed through the workflow | Implemented; limited demo retrieval |
+| Human-review outcome | API response carries `requires_human_review` | Implemented |
+| Audit event | Application records chat request events | Implemented |
+| Automated tests | API, decision engine, skills and Benefits workflow tests | 17 passing |
+| Code quality | Ruff lint checks | Passing |
+| Amazon Bedrock | Converse API adapter with configuration-based invocation | Adapter implemented; live invocation environment-dependent |
+| Employee authentication and authorization | Trusted identity, token validation and resource-level authorization | Not implemented |
+| SAP SuccessFactors / ServiceNow HRSD | Enterprise system adapters | Not implemented |
+| Amazon Bedrock AgentCore Runtime | Runtime packaging, deployment and live runtime verification | Not implemented |
+| AgentCore Gateway, Identity, Memory and Observability | AgentCore service integrations | Not implemented |
+| Hybrid GraphRAG | Graph and vector retrieval pipeline | Not implemented |
 
-## 4. Skill-to-Python mapping
+**Important capability boundary:** The Benefits workflow does not calculate legal or contractual parental-leave eligibility. The current synthetic policy explicitly does not establish eligibility, so the workflow abstains and requests HR review rather than inventing a decision. The request-body `employee_id` is a demo record selector, not authenticated identity.
 
-The following table describes the intended responsibility mapping.
-The existence of a skill file and a Python domain module does not
-necessarily mean that runtime wiring is complete.
+## Skills and execution model
 
-| Skill | Skill file | Existing Python implementation | Status |
-|---|---|---|---|
-| Intent routing | `skills/intent-routing/SKILL.md` | `app/decision_engine.py`, `app/graph.py` | Initial scaffold |
-| HR policy retrieval | `skills/hr-policy-retrieval/SKILL.md` | `app/retrieval.py` | Initial scaffold |
-| Privacy and authorization | `skills/privacy-and-authorization/SKILL.md` | `app/audit.py`, planned authorization service | Partial |
-| Tool use and approvals | `skills/tool-use-and-approvals/SKILL.md` | Planned approval and tool-control services | To implement |
-| Response quality | `skills/response-quality/SKILL.md` | Planned response validator | To implement |
-| Employee profile | `skills/employee-profile/SKILL.md` | `app/domains/employee_profile.py` | Initial scaffold |
-| Benefits | `skills/benefits/SKILL.md` | `app/domains/benefits.py` | Initial scaffold |
-| Leave | `skills/leave/SKILL.md` | `app/domains/leave.py` | Initial scaffold |
-| Payroll | `skills/payroll/SKILL.md` | `app/domains/payroll.py` | Initial scaffold |
-| Employee lifecycle | `skills/employee-lifecycle/SKILL.md` | `app/domains/lifecycle.py` | Initial scaffold |
-| HR compliance | `skills/hr-compliance/SKILL.md` | `app/domains/compliance.py` | Initial scaffold |
-| Employee relations | `skills/employee-relations/SKILL.md` | `app/domains/hr_case.py` | Initial scaffold |
-| Workforce planning | `skills/workforce-planning/SKILL.md` | `app/domains/workforce.py` | Initial scaffold |
-
-Shared capabilities such as policy retrieval, authorization, audit and
-response validation should be reusable services rather than duplicated
-inside every specialist agent.
-
-## 5. Repository structure
-
-Current repository structure:
+Skills are Markdown instructions, not executable agents or permission grants. The application loads skill content, resolves it through the registry and associates it with an explicit workflow. Python code owns execution; LangChain exposes approved operations as tools; LangGraph manages workflow state and routing.
 
 ```text
-ask-hr-agentic-platform/
-│
-├── .github/
-│   ├── copilot-instructions.md
-│   └── workflows/
-│       └── ci.yml
-│
-├── app/
-│   ├── __init__.py
-│   ├── main.py
-│   ├── graph.py
-│   ├── agents.py
-│   ├── bedrock.py
-│   ├── decision_engine.py
-│   ├── retrieval.py
-│   ├── audit.py
-│   ├── config.py
-│   ├── schemas.py
-│   │
-│   ├── domains/
-│   │   ├── __init__.py
-│   │   ├── employee_profile.py
-│   │   ├── benefits.py
-│   │   ├── leave.py
-│   │   ├── payroll.py
-│   │   ├── lifecycle.py
-│   │   ├── compliance.py
-│   │   ├── hr_case.py
-│   │   └── workforce.py
-│   │
-│   └── data/
-│       ├── __init__.py
-│       ├── employee_demo.py
-│       └── policies/
-│           ├── benefits_policy.md
-│           ├── leave_policy.md
-│           └── payroll_policy.md
-│
-├── skills/
-│   ├── intent-routing/SKILL.md
-│   ├── hr-policy-retrieval/SKILL.md
-│   ├── privacy-and-authorization/SKILL.md
-│   ├── tool-use-and-approvals/SKILL.md
-│   ├── response-quality/SKILL.md
-│   ├── employee-profile/SKILL.md
-│   ├── benefits/SKILL.md
-│   ├── leave/SKILL.md
-│   ├── payroll/SKILL.md
-│   ├── employee-lifecycle/SKILL.md
-│   ├── hr-compliance/SKILL.md
-│   ├── employee-relations/SKILL.md
-│   └── workforce-planning/SKILL.md
-│
-├── config/
-│   ├── agent_registry.json
-│   └── ui_cards.json
-│
-├── db/
-│   └── 001_init.sql
-│
-├── docs/
-│   ├── architecture.md
-│   ├── bedrock.md
-│   ├── integration_contracts.md
-│   ├── roadmap.md
-│   └── security.md
-│
-├── tests/
-│   ├── test_api.py
-│   └── test_decision_engine.py
-│
-├── AGENTS.md
-├── CLAUDE.md
-├── CONTRIBUTING.md
-├── SECURITY.md
-├── SKILLS.md
-├── Dockerfile
-├── docker-compose.yml
-├── pyproject.toml
-├── requirements.txt
-└── README.md
-```
+skills/
+├── intent-routing/SKILL.md
+├── hr-policy-retrieval/SKILL.md
+├── privacy-and-authorization/SKILL.md
+├── tool-use-and-approvals/SKILL.md
+├── response-quality/SKILL.md
+├── employee-profile/SKILL.md
+├── benefits/SKILL.md
+├── leave/SKILL.md
+├── payroll/SKILL.md
+├── employee-lifecycle/SKILL.md
+├── hr-compliance/SKILL.md
+├── employee-relations/SKILL.md
+└── workforce-planning/SKILL.md
 
-## 6. Target implementation structure
-
-As the application evolves, the following modules are recommended.
-These are planned additions, not files claimed to exist today.
-
-```text
 app/
-├── agentcore_entrypoint.py
-│
+├── main.py
+├── graph.py
+├── decision_engine.py
+├── agents.py
+├── bedrock.py
+├── retrieval.py
+├── audit.py
 ├── skills/
 │   ├── loader.py
-│   ├── registry.py
-│   └── resolver.py
-│
+│   └── registry.py
 ├── tools/
-│   ├── employee_tools.py
-│   ├── benefits_tools.py
-│   ├── leave_tools.py
-│   ├── payroll_tools.py
-│   └── policy_tools.py
-│
-├── services/
-│   ├── employee_service.py
-│   ├── benefits_service.py
-│   ├── leave_service.py
-│   ├── payroll_service.py
-│   ├── policy_retrieval_service.py
-│   └── approval_service.py
-│
-└── governance/
-    ├── authorization.py
-    ├── action_validator.py
-    ├── policy_enforcer.py
-    └── audit.py
+│   └── benefits.py
+├── domains/
+│   ├── benefits.py
+│   ├── employee_profile.py
+│   ├── leave.py
+│   ├── payroll.py
+│   ├── lifecycle.py
+│   ├── compliance.py
+│   ├── hr_case.py
+│   └── workforce.py
+└── data/
+    ├── employee_demo.py
+    └── policies/
+        ├── benefits_policy.md
+        ├── leave_policy.md
+        └── payroll_policy.md
 ```
 
-## 7. Next implementation phase
+The additional domain modules and skill definitions establish the domain structure; they should not be confused with fully implemented specialist workflows.
 
-The development strategy is to implement one complete vertical
-workflow before expanding to additional HR domains.
+## Run the Benefits API demonstration
 
-### Phase 1 — Skill registry and loader
+### 1. Set up the environment
 
-Deliverables:
-
-- Implement a Python skill loader.
-- Discover skill directories and their SKILL.md files.
-- Validate required metadata and skill identifiers.
-- Implement a registry that resolves a skill by ID.
-- Add tests for missing, invalid and duplicate skills.
-
-Acceptance criteria:
-
-- Load the Benefits skill by its registered identifier.
-- Return its instruction content and metadata.
-- Reject unknown skill identifiers.
-- Do not execute arbitrary scripts referenced by skill instructions.
-
-### Phase 2 — Benefits Python tools
-
-Deliverables:
-
-- Implement LangChain tool wrappers.
-- Connect tools to existing employee and benefits domain modules.
-- Add deterministic eligibility calculations.
-- Retrieve applicable demonstration policy evidence.
-- Validate tool input and output schemas.
-
-Acceptance criteria:
-
-- Employee context is supplied through trusted application state.
-- Eligibility is calculated using explicit business rules.
-- The response includes supporting policy evidence.
-- Tool calls cannot bypass authorization checks.
-
-### Phase 3 — Complete LangGraph Benefits workflow
-
-Deliverables:
-
-- Implement a supervisor workflow.
-- Add a Benefits specialist node.
-- Connect skill resolution to the specialist node.
-- Connect LangChain tools to the specialist.
-- Add error handling, state management and response validation.
-
-Acceptance criteria:
-
-- An employee question reaches the correct workflow.
-- The Benefits workflow invokes the expected tools.
-- Results are grounded in retrieved policy evidence.
-- Invalid or unauthorized requests are rejected or escalated.
-- Automated tests cover the complete workflow.
-
-### Phase 4 — Governance and evaluation
-
-Deliverables:
-
-- Authorization checks.
-- Approval workflow for sensitive actions.
-- Tool execution validation.
-- Audit events.
-- Prompt-injection and adversarial testing.
-- Response grounding and quality evaluation.
-
-Acceptance criteria:
-
-- Model-generated text cannot grant itself permissions.
-- Every sensitive tool operation passes deterministic validation.
-- Unauthorized operations are blocked before execution.
-- Tests cover allowed and denied tool calls.
-
-### Phase 5 — Amazon Bedrock AgentCore deployment
-
-Deliverables:
-
-- Implement a Runtime-compatible Python entry point.
-- Package the LangGraph application.
-- Configure AgentCore Runtime deployment.
-- Integrate AgentCore Identity where needed.
-- Configure AgentCore Gateway for selected external tools.
-- Add AgentCore Memory where appropriate.
-- Enable AgentCore Observability.
-
-Acceptance criteria:
-
-- Application deploys successfully to AgentCore Runtime.
-- Runtime accepts and processes a test request.
-- Model and tool integrations work in the deployed environment.
-- Identity, permissions and operational tracing are validated.
-
-### Phase 6 — Expand HR specialist workflows
-
-Implement and test:
-
-1. Leave management.
-2. Payroll enquiries.
-3. Employee lifecycle.
-4. HR compliance.
-5. Employee relations.
-6. Workforce planning.
-
-Reuse the established skill-loading, tool, governance and workflow patterns.
-
-## 8. Recommended first end-to-end demonstration
-
-**Use case:** An employee asks:
-
-"Am I eligible for parental leave in India?"
-
-Expected workflow:
-
-1. Receive the employee question.
-2. Resolve the employee identity using trusted context.
-3. Route the request to the Benefits specialist.
-4. Load Benefits skill instructions.
-5. Retrieve employee employment context.
-6. Retrieve applicable policy evidence.
-7. Execute deterministic eligibility rules.
-8. Use Amazon Bedrock to formulate a grounded explanation.
-9. Validate the response.
-10. Return the answer with its policy reference and audit record.
-
-This is the first vertical slice to complete before implementing additional
-specialist workflows.
-
-## 9. Engineering principles
-
-- **Modular monolith first:** Avoid unnecessary microservices.
-- **Skills are instructions:** Python code owns execution.
-- **Deterministic controls:** Authorization and approvals are enforced in code.
-- **Least privilege:** Tools receive only the access needed for their operation.
-- **Grounded retrieval:** Policy applicability is determined using trusted metadata,
-  not vector similarity alone.
-- **Human approval:** Sensitive HR transactions require appropriate authorization
-  and approval.
-- **Auditable execution:** Record tool decisions and relevant workflow events.
-- **Synthetic data:** Never commit confidential employee or enterprise information.
-- **Honest capability claims:** Do not describe planned or untested features as
-  implemented or production-ready.
-
-## 10. Technology stack
-
-| Layer | Technology |
-|---|---|
-| Language | Python |
-| API | FastAPI |
-| Agent framework | LangChain |
-| Workflow orchestration | LangGraph |
-| Foundation models | Amazon Bedrock |
-| Target agent hosting | Amazon Bedrock AgentCore Runtime |
-| Target tool integration | AgentCore Gateway |
-| Target identity | AgentCore Identity |
-| Target memory | AgentCore Memory |
-| Target observability | AgentCore Observability |
-| Configuration | JSON / environment variables |
-| Database foundation | SQL schema and application data |
-| Testing | pytest |
-| Containerization | Docker |
-
-## 11. Running locally
-
-Create and activate a virtual environment:
+PowerShell:
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
 ```
 
-Install dependencies:
-
-```powershell
-pip install -r requirements.txt
-```
-
-Configure local environment variables using `.env.example` as a reference.
-Never commit real credentials or `.env`.
-
-Start the API:
+### 2. Start the API
 
 ```powershell
 uvicorn app.main:app --reload
 ```
 
-Run tests:
+Interactive API documentation is available at:
+
+- http://127.0.0.1:8000/docs
+- http://127.0.0.1:8000/health
+
+### 3. Submit a Benefits question
+
+Open a second PowerShell terminal in the repository:
 
 ```powershell
-pytest -q
+$body = @{
+    message = "Am I eligible for parental leave?"
+    employee_id = "E1001"
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+    -Uri "http://127.0.0.1:8000/chat" `
+    -Method Post `
+    -ContentType "application/json" `
+    -Body $body
 ```
 
-Actual runtime functionality depends on completed implementation,
-installed dependencies and the required configuration.
+The request is routed to the Benefits workflow. The workflow resolves the Benefits and HR Policy Retrieval skills, invokes the LangChain Benefits tool, calls the Python domain service and returns the available synthetic policy evidence with a human-review outcome.
 
-## 12. Security and data handling
+Because the demo policy does not define parental-leave eligibility, AskHR must not claim that the employee is eligible or ineligible.
 
-This project uses demonstration data and is not approved for real employee
-records or production HR decisions.
+> **Demo security note:** `employee_id` is supplied in the request body solely to select a synthetic demo record. This endpoint does not authenticate the caller or establish entitlement to real employee data.
 
-- Do not commit credentials, tokens or confidential employee information.
-- Treat model output as untrusted input.
-- Validate every tool invocation.
-- Apply authorization before sensitive data access.
-- Require appropriate approvals for sensitive transactions.
-- Record relevant execution and decision events.
+## Test and lint
 
-See [SECURITY.md](SECURITY.md) for security reporting guidance.
+Run the automated tests:
 
-## 13. Project status
+```powershell
+python -m pytest -q
+```
 
-| Capability | Current position |
+Run Ruff:
+
+```powershell
+ruff check app/domains/benefits.py app/tools app/graph.py app/main.py app/decision_engine.py tests
+```
+
+Latest recorded development verification: **17 tests passed** and **Ruff checks passed**.
+
+## Technology
+
+| Area | Technology |
 |---|---|
-| Repository and project scaffold | Committed |
-| HR domain modules | Initial scaffold |
-| 13 skill instruction files | Committed |
-| Skill registry and runtime loader | To implement |
-| LangChain domain tool wrappers | To implement / verify |
-| Complete LangGraph workflow | To implement / verify |
-| Bedrock integration | Initial scaffold; live integration to verify |
-| AgentCore Runtime deployment | To implement |
-| AgentCore Gateway integration | To implement |
-| AgentCore Identity integration | To implement |
-| AgentCore Memory integration | To implement |
-| End-to-end evaluation | To implement |
+| Language | Python |
+| API | FastAPI |
+| Workflow orchestration | LangGraph |
+| Tool abstraction | LangChain Core |
+| Foundation model adapter | Amazon Bedrock Converse API |
+| Skill representation | Markdown `SKILL.md` |
+| Configuration | Environment variables / JSON |
+| Testing | pytest |
+| Linting | Ruff |
+| Containerization | Docker |
 
----
+## Engineering principles
 
-**AskHR is an independent architecture and engineering project.**
-It is not a production HR platform, and its demonstration data and
-capabilities must not be represented as a live enterprise deployment.
+- **Modular monolith first:** keep domain boundaries clear without introducing unnecessary services.
+- **Skills are instructions:** Markdown does not execute code or grant permissions.
+- **Deterministic business logic:** use application code for validation and business rules.
+- **Least privilege:** tool access must be explicitly authorized.
+- **Grounded HR responses:** do not infer eligibility from incomplete or inapplicable policy evidence.
+- **Human review:** escalate HR decisions when authoritative context or policy rules are missing.
+- **Auditable execution:** record relevant request and workflow events.
+- **Synthetic data only:** do not commit confidential employee or enterprise information.
+- **Accurate capability claims:** distinguish tested implementation from integration targets.
+
+## Project boundaries
+
+AskHR is an independent architecture and engineering showcase. It is not affiliated with or endorsed by an employer or HR software vendor. It is not approved for real employee records, employment decisions or production HR transactions.
+
+The repository's AgentCore and enterprise-system diagrams communicate the intended integration architecture. They do not indicate that those services have been deployed or verified.
