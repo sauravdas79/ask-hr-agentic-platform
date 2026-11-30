@@ -45,18 +45,29 @@ flowchart TD
 The following are integration targets, not claims of completed deployment:
 
 ```mermaid
-flowchart LR
-    USER["Employee / HR user"] --> ID["Enterprise identity provider"]
-    ID --> API["AskHR API"]
-    API --> GRAPH["LangGraph workflows"]
-    GRAPH --> TOOLS["Governed Python tools"]
-    TOOLS --> SF["SAP SuccessFactors"]
-    TOOLS --> SN["ServiceNow HRSD"]
-    GRAPH --> BR["Amazon Bedrock"]
-    GRAPH -. planned hosting .-> AC["Bedrock AgentCore Runtime"]
+flowchart TB
+    USER["Employee / HR user"] --> ID["OIDC identity provider<br/>e.g. Microsoft Entra ID"]
+    ID --> API["AskHR API<br/>FastAPI + authorization"]
+    API --> GRAPH["LangGraph supervisor<br/>skills + specialist workflows"]
+    GRAPH --> LLM["Amazon Bedrock models"]
+
+    GRAPH --> RETRIEVAL["Hybrid retrieval layer"]
+    RETRIEVAL --> OS["Amazon OpenSearch Serverless<br/>vector / semantic search"]
+    RETRIEVAL --> NEPTUNE["Amazon Neptune<br/>HR knowledge graph"]
+    OS --> RRF["Rank fusion / grounded context"]
+    NEPTUNE --> RRF
+    RRF --> GRAPH
+
+    GRAPH --> TOOLS["Governed tools / MCP integration"]
+    TOOLS --> SF["SAP SuccessFactors<br/>HRIS / employee / leave data"]
+    TOOLS --> SN["ServiceNow HRSD<br/>HR cases / service workflows"]
+
+    GRAPH -. target hosting .-> AC["Amazon Bedrock AgentCore Runtime"]
     AC -. planned .-> GW["AgentCore Gateway"]
     AC -. planned .-> MEM["AgentCore Memory"]
     AC -. planned .-> OBS["AgentCore Observability"]
+    API --> AUDIT["Audit / operational telemetry"]
+    GRAPH --> AUDIT
 ```
 
 ## Implemented capabilities
@@ -81,7 +92,13 @@ flowchart LR
 | SAP SuccessFactors / ServiceNow HRSD | Enterprise system adapters | Not implemented |
 | Amazon Bedrock AgentCore Runtime | Runtime packaging, deployment and live runtime verification | Not implemented |
 | AgentCore Gateway, Identity, Memory and Observability | AgentCore service integrations | Not implemented |
-| Hybrid GraphRAG | Graph and vector retrieval pipeline | Not implemented |
+| Vector retrieval | Amazon OpenSearch Serverless for policy and HR-content embeddings | Target architecture; not implemented |
+| Knowledge graph | Amazon Neptune for employee, role, policy, benefit and organizational relationships | Target architecture; not implemented |
+| Hybrid GraphRAG | OpenSearch semantic retrieval + Neptune graph context + rank fusion (e.g. RRF) | Target architecture; not implemented |
+| HRIS integration | SAP SuccessFactors for authoritative employee and HR transaction data | Target architecture; not implemented |
+| HR service integration | ServiceNow HRSD for HR cases, requests and escalations | Target architecture; not implemented |
+| Enterprise identity | OIDC/OAuth 2.0 identity provider (e.g. Microsoft Entra ID) | Target architecture; authentication not implemented |
+| Persistent application data | PostgreSQL; pgvector where appropriate | Target architecture; not implemented |
 
 **Important capability boundary:** The Benefits workflow does not calculate legal or contractual parental-leave eligibility. The current synthetic policy explicitly does not establish eligibility, so the workflow abstains and requests HR review rather than inventing a decision. The request-body `employee_id` is a demo record selector, not authenticated identity.
 
@@ -199,20 +216,42 @@ ruff check app/domains/benefits.py app/tools app/graph.py app/main.py app/decisi
 
 Latest recorded development verification: **17 tests passed** and **Ruff checks passed**.
 
-## Technology
+## Technology stack and enterprise integrations
 
-| Area | Technology |
-|---|---|
-| Language | Python |
-| API | FastAPI |
-| Workflow orchestration | LangGraph |
-| Tool abstraction | LangChain Core |
-| Foundation model adapter | Amazon Bedrock Converse API |
-| Skill representation | Markdown `SKILL.md` |
-| Configuration | Environment variables / JSON |
-| Testing | pytest |
-| Linting | Ruff |
-| Containerization | Docker |
+The stack is presented in two groups so that the portfolio distinguishes working code from the intended enterprise design.
+
+### Implemented in this repository
+
+| Area | Technology | Current use |
+|---|---|---|
+| Language and API | Python, FastAPI, Pydantic | API and request/response contracts |
+| Agent orchestration | LangGraph | Executable Benefits workflow and supervisor path |
+| Agent tools | LangChain Core | Typed Benefits tool wrapper |
+| Agent instructions | Markdown `SKILL.md`, Python skill loader and registry | Skill discovery and workflow context |
+| Foundation model integration | Amazon Bedrock Converse API adapter | Adapter is present; live invocation depends on AWS configuration |
+| Application logic | Python domain services | Benefits assessment and existing domain scaffolding |
+| Testing and quality | pytest, Ruff | Automated tests and linting |
+| Packaging | Docker | Container build configuration |
+
+### Target enterprise technology architecture
+
+| Area | Target technology | Intended responsibility | Status |
+|---|---|---|---|
+| Vector database | **Amazon OpenSearch Serverless** | Embedding storage, semantic search and HR policy retrieval | Planned |
+| Knowledge graph | **Amazon Neptune** | Employee, role, department, policy, benefit and organizational relationships | Planned |
+| Hybrid retrieval | **OpenSearch + Neptune + Reciprocal Rank Fusion (RRF)** | Combine semantic matches with graph-derived context and rank evidence | Planned |
+| HRIS | **SAP SuccessFactors** | Authoritative employee profile, employment, leave and HR data | Planned |
+| HR service management | **ServiceNow HRSD** | HR cases, employee service requests, escalations and case status | Planned |
+| Enterprise identity | **OIDC / OAuth 2.0; Microsoft Entra ID as an example IdP** | Authentication, token validation and employee identity propagation | Planned |
+| Agent runtime | **Amazon Bedrock AgentCore Runtime** | Managed execution and hosting of agent workflows | Planned |
+| Tool connectivity | **Amazon Bedrock AgentCore Gateway / MCP** | Governed connectivity to approved enterprise tools and APIs | Planned |
+| Agent memory | **Amazon Bedrock AgentCore Memory** | Managed conversational and task memory where appropriate | Planned |
+| Observability | **AgentCore Observability, CloudWatch and OpenTelemetry** | Tracing, monitoring, audit correlation and operational diagnostics | Planned |
+| Application persistence | **PostgreSQL; pgvector where appropriate** | Application state, configuration and selected vector workloads | Planned |
+
+**Architecture note:** OpenSearch and Neptune have distinct roles: OpenSearch supports vector/semantic retrieval, while Neptune represents connected HR domain entities and relationships. The hybrid retrieval layer can combine both result sets (for example, with RRF) before supplying grounded context to a workflow. SAP SuccessFactors and ServiceNow HRSD remain authoritative external systems accessed through explicitly authorized integration tools; they are not replaced by the graph or vector stores.
+
+These are selected target technologies, not evidence of deployed services or completed connectors. The implementation-status table above is the source of truth for what currently runs in this repository.
 
 ## Engineering principles
 
