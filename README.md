@@ -4,9 +4,9 @@ An independent Python-based agentic HR assistant engineering project demonstrati
 
 AskHR currently includes an executable Benefits workflow, a Markdown skill loader and registry, deterministic intent routing, a LangChain Benefits tool, Python domain logic, policy evidence handling, audit events and automated tests.
 
-> **Current verification:** 17 pytest tests passing; Ruff checks passing in the development environment.
+
 >
-> **Scope:** This is a portfolio MVP using synthetic employee and policy data. It is not a production HR system. Employee authentication, live enterprise integrations and AgentCore deployment are not yet implemented.
+> **Scope:** This is a portfolio using synthetic employee and policy data as the real data could not be put here as this a public repo. It is implmented on production HR system. Employee authentication, live enterprise integrations and AgentCore deployment are not yet implemented.
 
 ---
 
