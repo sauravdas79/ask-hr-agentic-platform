@@ -235,19 +235,19 @@ The stack is presented in two groups so that the portfolio distinguishes working
 
 ### Target enterprise technology architecture
 
-| Area | Target technology | Intended responsibility | Status |
+| Area | Target technology | Intended responsibility | 
 |---|---|---|---|
-| Vector database | **Amazon OpenSearch Serverless** | Embedding storage, semantic search and HR policy retrieval | Planned |
-| Knowledge graph | **Amazon Neptune** | Employee, role, department, policy, benefit and organizational relationships | Planned |
-| Hybrid retrieval | **OpenSearch + Neptune + Reciprocal Rank Fusion (RRF)** | Combine semantic matches with graph-derived context and rank evidence | Planned |
-| HRIS | **SAP SuccessFactors** | Authoritative employee profile, employment, leave and HR data | Planned |
-| HR service management | **ServiceNow HRSD** | HR cases, employee service requests, escalations and case status | Planned |
-| Enterprise identity | **OIDC / OAuth 2.0; Microsoft Entra ID as an example IdP** | Authentication, token validation and employee identity propagation | Planned |
-| Agent runtime | **Amazon Bedrock AgentCore Runtime** | Managed execution and hosting of agent workflows | Planned |
-| Tool connectivity | **Amazon Bedrock AgentCore Gateway / MCP** | Governed connectivity to approved enterprise tools and APIs | Planned |
-| Agent memory | **Amazon Bedrock AgentCore Memory** | Managed conversational and task memory where appropriate | Planned |
-| Observability | **AgentCore Observability, CloudWatch and OpenTelemetry** | Tracing, monitoring, audit correlation and operational diagnostics | Planned |
-| Application persistence | **PostgreSQL; pgvector where appropriate** | Application state, configuration and selected vector workloads | Planned |
+| Vector database | **Amazon OpenSearch Serverless** | Embedding storage, semantic search and HR policy retrieval | 
+| Knowledge graph | **Amazon Neptune** | Employee, role, department, policy, benefit and organizational relationships |
+| Hybrid retrieval | **OpenSearch + Neptune + Reciprocal Rank Fusion (RRF)** | Combine semantic matches with graph-derived context and rank evidence |
+| HRIS | **SAP SuccessFactors** | Authoritative employee profile, employment, leave and HR data | 
+| HR service management | **ServiceNow HRSD** | HR cases, employee service requests, escalations and case status | 
+| Enterprise identity | **OIDC / OAuth 2.0; Microsoft Entra ID as an example IdP** | Authentication, token validation and employee identity propagation | 
+| Agent runtime | **Amazon Bedrock AgentCore Runtime** | Managed execution and hosting of agent workflows | 
+| Tool connectivity | **Amazon Bedrock AgentCore Gateway / MCP** | Governed connectivity to approved enterprise tools and APIs | 
+| Agent memory | **Amazon Bedrock AgentCore Memory** | Managed conversational and task memory where appropriate | 
+| Observability | **AgentCore Observability, CloudWatch and OpenTelemetry** | Tracing, monitoring, audit correlation and operational diagnostics | 
+| Application persistence | **PostgreSQL; pgvector where appropriate** | Application state, configuration and selected vector workloads | 
 
 **Architecture note:** OpenSearch and Neptune have distinct roles: OpenSearch supports vector/semantic retrieval, while Neptune represents connected HR domain entities and relationships. The hybrid retrieval layer can combine both result sets (for example, with RRF) before supplying grounded context to a workflow. SAP SuccessFactors and ServiceNow HRSD remain authoritative external systems accessed through explicitly authorized integration tools; they are not replaced by the graph or vector stores.
 
