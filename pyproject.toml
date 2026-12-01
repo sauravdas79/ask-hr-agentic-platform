@@ -15,6 +15,7 @@ dependencies = [
   "boto3>=1.35,<2",
   "langgraph>=0.2,<2",
   "langchain-core>=0.3,<2",
+  "mcp>=2,<3",
   "python-dotenv>=1.0,<2"
 ]
 
