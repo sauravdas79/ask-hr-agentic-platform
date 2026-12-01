@@ -89,7 +89,7 @@ flowchart TB
 | Code quality | Ruff lint checks | Passing |
 | Amazon Bedrock | Converse API adapter with configuration-based invocation | Adapter implemented; live invocation environment-dependent |
 | Employee authentication and authorization | Trusted identity, token validation and resource-level authorization | Not implemented |
-| SAP SuccessFactors / ServiceNow HRSD | Enterprise system adapters | Not implemented |
+| SAP SuccessFactors / ServiceNow HRSD | Live vendor API adapters | Not implemented; synthetic adapter contracts only |
 | Amazon Bedrock AgentCore Runtime | Runtime packaging, deployment and live runtime verification | Not implemented |
 | AgentCore Gateway, Identity, Memory and Observability | AgentCore service integrations | Not implemented |
 | Vector retrieval | Amazon OpenSearch Serverless for policy and HR-content embeddings | Target architecture; not implemented |
@@ -98,7 +98,7 @@ flowchart TB
 | HRIS integration | SAP SuccessFactors for authoritative employee and HR transaction data | Target architecture; not implemented |
 | HR service integration | ServiceNow HRSD for HR cases, requests and escalations | Target architecture; not implemented |
 | Enterprise identity | OIDC/OAuth 2.0 identity provider (e.g. Microsoft Entra ID) | Target architecture; authentication not implemented |
-| Persistent application data | PostgreSQL; pgvector where appropriate | Target architecture; not implemented |
+| Persistent application data | PostgreSQL; pgvector where appropriate | Target architecture; not implemented |\n| Integration contracts | Provider-neutral Python protocols for employee, leave and HR case services | Implemented |\n| Synthetic enterprise adapters | In-memory SAP-like and ServiceNow-like adapters | Implemented for demo/testing only |\n| MCP servers | Official MCP Python SDK v2; stdio servers for SAP-like reads and ServiceNow-like mock cases | Implemented as local demo servers; not connected to live systems |
 
 **Important capability boundary:** The Benefits workflow does not calculate legal or contractual parental-leave eligibility. The current synthetic policy explicitly does not establish eligibility, so the workflow abstains and requests HR review rather than inventing a decision. The request-body `employee_id` is a demo record selector, not authenticated identity.
 
@@ -216,7 +216,7 @@ ruff check app/domains/benefits.py app/tools app/graph.py app/main.py app/decisi
 
 Latest recorded development verification: **17 tests passed** and **Ruff checks passed**.
 
-## Technology stack and enterprise integrations
+## MCP servers and enterprise tool contracts\n\nThe repository now includes a first executable integration foundation: provider-neutral Python contracts, synthetic SAP-like and ServiceNow-like adapters, and two local MCP servers using the official MCP Python SDK v2. The SAP-like server exposes read-only employee-profile and leave-balance tools. The ServiceNow-like server exposes synthetic HR case create/read tools; creation requires an explicit confirmation flag and idempotency key. These are local demonstrations only—not live vendor connectors. The main LangGraph workflow does not yet invoke these MCP servers, and employee authentication/record-level authorization remains unimplemented. See [MCP and enterprise tool integration foundation](docs/mcp_and_enterprise_tools.md) for run instructions and security boundaries.\n\n## Technology stack and enterprise integrations
 
 The stack is presented in two groups so that the portfolio distinguishes working code from the intended enterprise design.
 
@@ -230,7 +230,7 @@ The stack is presented in two groups so that the portfolio distinguishes working
 | Agent instructions | Markdown `SKILL.md`, Python skill loader and registry | Skill discovery and workflow context |
 | Foundation model integration | Amazon Bedrock Converse API adapter | Adapter is present; live invocation depends on AWS configuration |
 | Application logic | Python domain services | Benefits assessment and existing domain scaffolding |
-| Testing and quality | pytest, Ruff | Automated tests and linting |
+| Enterprise tool contracts | Python Protocol interfaces | Employee directory, leave and HR-case service boundaries |\n| Enterprise demo adapters | Synthetic in-memory Python adapters | SAP-like employee/leave reads and ServiceNow-like HR case operations |\n| MCP servers | Official MCP Python SDK v2 | Local stdio demo servers; no live vendor connectivity |\n| Testing and quality | pytest, Ruff | Automated tests and linting |
 | Packaging | Docker | Container build configuration |
 
 ### Target enterprise technology architecture
