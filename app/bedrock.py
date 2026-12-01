@@ -1,6 +1,7 @@
-import json
 import boto3
+
 from app.config import settings
+
 
 class BedrockUnavailable(RuntimeError):
     pass

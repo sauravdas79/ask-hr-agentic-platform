@@ -1,5 +1,5 @@
+from app.bedrock import BedrockUnavailable, generate_answer
 from app.retrieval import retrieve_policy_snippets
-from app.bedrock import generate_answer, BedrockUnavailable
 
 AGENT_REGISTRY = {
     "employee_profile": "Employee Profile Agent",

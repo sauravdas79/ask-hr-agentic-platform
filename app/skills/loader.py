@@ -1,8 +1,8 @@
 ﻿"""Load and validate AskHR Markdown skill instructions."""
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
-import re
 
 
 class SkillLoadError(ValueError):

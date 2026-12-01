@@ -1,5 +1,5 @@
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 AUDIT_FILE = Path("var/audit.jsonl")
@@ -7,7 +7,7 @@ AUDIT_FILE = Path("var/audit.jsonl")
 def record_event(event_type: str, actor: str, details: dict) -> None:
     AUDIT_FILE.parent.mkdir(parents=True, exist_ok=True)
     record = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "event_type": event_type,
         "actor": actor,
         "details": details,
