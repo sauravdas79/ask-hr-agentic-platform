@@ -35,7 +35,7 @@ flowchart TD
     API --> AUDIT["Audit event"]
 ~~~
 
-### Proposed target architecture: governed MCP enterprise integration
+### Architecture: governed MCP enterprise integration
 
 The recommended target design separates agent reasoning, enterprise tool governance, MCP transport, vendor adapters and authoritative HR systems. It is not a claim that the complete path is implemented.
 
